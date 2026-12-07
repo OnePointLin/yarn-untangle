@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>毛線糾纏解解看</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Crect width='120' height='120' rx='30' fill='%23fbe3e0'/%3E%3Cpath d='M30 40 L90 84 M30 84 L90 40 M60 28 V96' stroke='%23e8705e' stroke-width='6' stroke-linecap='round'/%3E%3Ccircle cx='30' cy='40' r='13' fill='%23f59bb3'/%3E%3Ccircle cx='90' cy='84' r='13' fill='%235fb0dc'/%3E%3Ccircle cx='30' cy='84' r='13' fill='%23f5cb4c'/%3E%3Ccircle cx='90' cy='40' r='13' fill='%2386c96e'/%3E%3C/svg%3E">
+<style>
+  :root{
+    --ink:#5f4b45; --sub:#9a8a80; --card:#fffaf3; --line:#ecd9c4;
+    --accent:#ec7f86; --accent-d:#c95e68; --title:#d9606a;
+    --s:1; --ox:0px; --oy:0px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%;overflow:hidden;overscroll-behavior:none;position:fixed;inset:0;width:100%}
+  body{
+    font-family:"PingFang TC","Microsoft JhengHei","Noto Sans TC",sans-serif;color:var(--ink);
+    background:#e9c398;touch-action:none;-webkit-text-size-adjust:100%;text-size-adjust:100%;
+    user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
+  }
+  button{touch-action:manipulation;font:inherit}
+  #probe{position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;
+    padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+
+  /* 固定 360x640 的畫面，多出來的地方由背景補滿 */
+  .stage{position:absolute;left:0;top:0;width:360px;height:640px;transform-origin:0 0;
+    transform:translate(var(--ox),var(--oy)) scale(var(--s))}
+  .screen{position:absolute;inset:0;display:none}
+  .screen.on{display:block}
+  .scene{position:absolute;left:0;top:0;width:360px;height:640px;overflow:visible;display:block}
+
+  .bob{animation:bob 2.6s ease-in-out infinite}
+  @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+  .hop{animation:hop .6s ease-in-out infinite}
+  @keyframes hop{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+  .wag{animation:wag 1.4s ease-in-out infinite;transform-box:fill-box;transform-origin:0% 100%}
+  @keyframes wag{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(8deg)}}
+  .heart{animation:heart 2.2s ease-in infinite;transform-box:fill-box;transform-origin:center}
+  @keyframes heart{0%{transform:translateY(0) scale(.5);opacity:0}20%{opacity:1}100%{transform:translateY(-50px) scale(1.1);opacity:0}}
+  .knot{animation:knot 1.2s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+  @keyframes knot{0%,100%{transform:scale(1)}50%{transform:scale(1.18)}}
+
+  .btn{
+    border:none;cursor:pointer;font-weight:bold;letter-spacing:2px;color:#fff;
+    background:var(--accent);padding:11px 30px;border-radius:999px;font-size:16px;
+    box-shadow:0 5px 0 var(--accent-d);transition:transform .1s;
+  }
+  .btn:active{transform:translateY(3px);box-shadow:0 2px 0 var(--accent-d)}
+  .btn.ghost{background:#fff;color:var(--ink);box-shadow:0 5px 0 var(--line);border:2px solid var(--line)}
+  .btn.small{padding:7px 15px;font-size:14px;letter-spacing:1px}
+
+  /* 首頁 */
+  .ttl{position:absolute;left:0;right:0;top:30px;text-align:center;pointer-events:none}
+  .ttl h1{font-size:36px;letter-spacing:4px;color:var(--title);
+    text-shadow:3px 3px 0 #fff,-2px -2px 0 #fff,2px -2px 0 #fff,-2px 2px 0 #fff}
+  .card{position:absolute;left:12px;right:12px;bottom:12px;background:rgba(255,250,243,.97);
+    border:3px solid var(--line);border-radius:24px;padding:14px 14px 14px;text-align:center;box-shadow:0 6px 0 rgba(0,0,0,.06)}
+  .story{font-size:14.5px;font-weight:bold;color:#8a5a3c;line-height:1.6;letter-spacing:1px}
+  .bestrow{margin:6px 0 12px;font-size:14px;color:var(--sub)}
+  .bestrow b{font-size:20px;color:var(--title);margin:0 3px}
+  .minirow{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:12px}
+  .chipbtn{cursor:pointer;display:flex;align-items:center;gap:5px;background:#fff;border:2px solid var(--line);
+    border-radius:999px;padding:3px 12px 3px 6px;font-size:13px;font-weight:bold;color:var(--ink);box-shadow:0 3px 0 var(--line)}
+  .chipbtn svg{width:22px;height:22px}
+
+  /* 遊戲中 */
+  .hud{position:absolute;left:10px;right:10px;top:10px;display:flex;align-items:center;justify-content:space-between;pointer-events:none}
+  .hud > *{pointer-events:auto}
+  .pill{background:#fff;border:3px solid var(--line);border-radius:22px;padding:2px 12px 4px;text-align:center;box-shadow:0 4px 0 var(--line);min-width:86px}
+  .pill .l{font-size:11px;color:var(--sub);letter-spacing:2px}
+  .pill .n{font-size:22px;font-weight:bold;color:var(--title);line-height:1.05;font-variant-numeric:tabular-nums}
+  .pill .n small{font-size:12px;color:var(--sub);margin:0 2px}
+  .pill.ok .n{color:#5d9c4a}
+  #lvPill .l{font-weight:bold}
+  #lvPill.mid .l{color:#5aa0c8} #lvPill.hard .l{color:#e0913a} #lvPill.hell .l{color:#d9534a}
+  #gSvg{touch-action:none}
+  .retry{position:absolute;right:12px;top:580px}
+  .toast{position:absolute;left:50%;top:76px;transform:translateX(-50%);white-space:nowrap;pointer-events:none;z-index:5;
+    background:#fff6d8;border:3px solid #eab33f;color:#a8701e;border-radius:999px;padding:5px 16px;
+    font-weight:bold;font-size:14.5px;letter-spacing:1px;display:none}
+  .toast.on{display:block;animation:toast 2.6s ease both}
+  @keyframes toast{0%{opacity:0;transform:translate(-50%,-10px) scale(.7)}8%{opacity:1;transform:translate(-50%,0) scale(1.06)}
+    14%{transform:translate(-50%,0) scale(1)}86%{opacity:1}100%{opacity:0}}
+
+  /* 解開了 */
+  .endcard{position:absolute;left:12px;right:12px;bottom:12px;background:rgba(255,250,243,.98);border:3px solid var(--line);border-radius:24px;
+    padding:12px 14px 14px;text-align:center;box-shadow:0 6px 0 rgba(0,0,0,.06);opacity:0;transform:translateY(20px);transition:opacity .4s,transform .4s;pointer-events:none}
+  .endcard.on{opacity:1;transform:none;pointer-events:auto}
+  .endcard .eh{font-size:24px;font-weight:bold;color:var(--title);letter-spacing:4px}
+  .endcard .len{font-size:14px;color:var(--sub);margin:4px 0 10px}
+  .endcard .len b{font-size:22px;color:var(--title);margin:0 3px}
+  .newrec{display:inline-block;background:#e8553f;color:#fff;font-size:11.5px;font-weight:bold;letter-spacing:1px;
+    border-radius:999px;padding:1px 8px;margin-left:4px;vertical-align:3px;animation:pop .4s .2s both}
+
+  /* 彈窗 */
+  .modal{position:fixed;inset:0;background:rgba(110,80,60,.38);display:none;z-index:80}
+  .modal.on{display:block}
+  .modal .stage{display:flex;align-items:center;justify-content:center;padding:14px}
+  .panel{background:var(--card);border:3px solid var(--line);border-radius:28px;padding:18px 14px;
+    text-align:center;width:100%;max-height:612px;overflow-y:auto;box-shadow:0 8px 0 var(--line);animation:pop .35s cubic-bezier(.3,1.6,.6,1);touch-action:pan-y}
+  @keyframes pop{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}
+  .panel h2{color:var(--title);letter-spacing:3px;font-size:24px;margin:2px 0 4px}
+  .panel p{color:var(--sub);line-height:1.6;margin-bottom:10px;font-size:13.5px}
+  .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+  .lvgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:6px 0 14px}
+  .lv{cursor:pointer;background:#fff;border:2.5px solid var(--line);border-radius:16px;padding:4px 0 5px;display:flex;flex-direction:column;align-items:center;
+    box-shadow:0 3px 0 var(--line);color:var(--ink)}
+  .lv svg{width:34px;height:34px}
+  .lv b{font-size:14px;line-height:1.2}
+  .lv span{font-size:11px;color:var(--sub);font-weight:bold}
+  .lv.next{border-color:var(--accent);background:#fff0f0;box-shadow:0 3px 0 var(--accent-d)}
+  .lv.next span{color:var(--accent-d)}
+  .lv svg{width:26px;height:26px}
+  .certwrap svg{width:100%;height:auto;display:block}
+</style>
+</head>
+<body>
+<div id="probe"></div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <radialGradient id="blush"><stop offset="0" stop-color="#ff8f98" stop-opacity=".75"/><stop offset=".6" stop-color="#ff9ea4" stop-opacity=".45"/><stop offset="1" stop-color="#ffb0b0" stop-opacity="0"/></radialGradient>
+    <pattern id="dots" width="26" height="26" patternUnits="userSpaceOnUse"><circle cx="6" cy="6" r="2.6" fill="#f6cfcb"/><circle cx="19" cy="19" r="2.6" fill="#f6cfcb"/></pattern>
+  </defs>
+</svg>
+
+<div class="stage" id="main">
+  <!-- 首頁 -->
+  <section class="screen on" id="sTitle">
+    <svg class="scene" id="tSvg" viewBox="0 0 360 640"></svg>
+    <div class="ttl"><h1>毛線糾纏解解看</h1></div>
+    <div class="card">
+      <div class="story">小貓把奶奶的毛線玩得亂七八糟！<br>拖動毛線球，把打結的地方都解開吧。</div>
+      <div class="bestrow" id="bestRow"></div>
+      <button class="btn" id="startBtn">開始解毛線</button>
+      <div class="minirow"><button class="chipbtn" id="listBtn"><svg viewBox="0 0 40 40" id="chipBall"></svg>毛線籃</button><button class="chipbtn" id="certBtn" style="display:none"><svg viewBox="0 0 40 40"><rect x="7" y="6" width="26" height="30" rx="3" fill="#fff6e4" stroke="#e7b75a" stroke-width="2.5"/><circle cx="20" cy="18" r="6" fill="#f6b2a6"/><path d="M12 28 H28" stroke="#e7b75a" stroke-width="2.5" stroke-linecap="round"/></svg>證書</button></div>
+    </div>
+  </section>
+
+  <!-- 解毛線 -->
+  <section class="screen" id="sGame">
+    <svg class="scene" id="gSvg" viewBox="0 0 360 640">
+      <g id="gBg"></g><g id="gEdges"></g><g id="gKnots"></g><g id="gNodes"></g><g id="gCat"></g><g id="gFx"></g>
+    </svg>
+    <div class="hud">
+      <button class="btn ghost small" id="homeBtn">回首頁</button>
+      <div class="pill" id="lvPill"><div class="l" id="lvTag">毛線團</div><div class="n"><small>第</small><span id="lvNum">1</span><small>團</small></div></div>
+      <div class="pill" id="knotPill"><div class="l">打結</div><div class="n"><span id="knotNum">0</span><small>個</small></div></div>
+    </div>
+    <button class="btn ghost small retry" id="retryBtn">重來</button>
+    <div class="toast" id="toast"></div>
+    <div class="endcard" id="endCard"></div>
+  </section>
+</div>
+
+<!-- 毛線籃 -->
+<div class="modal" id="listModal"><div class="stage"><div class="panel">
+  <h2>毛線籃</h2>
+  <p>解開的毛線團都收在這裡，點一下可以再解一次</p>
+  <div class="lvgrid" id="lvGrid"></div>
+  <div class="row"><button class="btn small" id="listClose">關閉</button></div>
+</div></div></div>
+
+<!-- 證書 -->
+<div class="modal" id="certModal"><div class="stage"><div class="panel">
+  <div class="certwrap" id="certBox"></div>
+  <div class="row" style="margin-top:12px"><button class="btn small" id="certClose">關閉</button></div>
+</div></div></div>
+
+<script>
+{
+const $ = id=>document.getElementById(id);
+const KEY = 'yarn-untangle-';
+
+/* ================= 顏色 ================= */
+const YARN = [
+  ['#fbc6d4','#eaa3b8'],['#acd7f1','#86bddf'],['#fae09a','#e6c76c'],['#bfe3ae','#99cc86'],
+  ['#d8c8f7','#b8a2e6'],['#fbc8a0','#e9aa7a'],['#f6b2a6','#e48f82'],['#b4e6de','#8ccfc4']
+];
+const INK='#3f3a55';
+const STR_OK='#c9a27e', STR_BAD='#e8705e', STR_WIN='#e99aa8';
+const f1=v=>(+v).toFixed(1);
+
+/* ================= 共用畫法 ================= */
+function ball(cx,cy,r,ci){
+  const [c,d]=YARN[ci%YARN.length];
+  const w=Math.max(1,r*.11).toFixed(2);
+  const P=(x,y)=>`${f1(cx+x*r)} ${f1(cy+y*r)}`;
+  return `<circle cx="${f1(cx)}" cy="${f1(cy)}" r="${f1(r)}" fill="${c}"/>
+    <path d="M${P(-.92,-.2)} Q${P(-.1,.55)} ${P(.85,-.45)} M${P(-.8,.4)} Q${P(0,.95)} ${P(.7,.55)} M${P(-.55,-.75)} Q${P(.15,-.05)} ${P(.95,.1)}" fill="none" stroke="${d}" stroke-width="${w}" stroke-linecap="round" opacity=".7"/>
+    <path d="M${P(-.3,-.93)} Q${P(.35,-.2)} ${P(.15,.97)}" fill="none" stroke="${d}" stroke-width="${w}" stroke-linecap="round" opacity=".5"/>`;
+}
+/* 毛線球上的小臉：ok 開心 / bad 擔心 / win 瞇眼笑 */
+function ballFace(face){
+  if(face==='win') return `<path d="M-7.5 -1 q2.5 -3.5 5 0 M2.5 -1 q2.5 -3.5 5 0" fill="none" stroke="${INK}" stroke-width="1.9" stroke-linecap="round"/>
+    <path d="M-3 3.5 Q0 7.5 3 3.5Z" fill="#c8675a"/><ellipse cx="-9" cy="3.5" rx="3.4" ry="2.2" fill="url(#blush)"/><ellipse cx="9" cy="3.5" rx="3.4" ry="2.2" fill="url(#blush)"/>`;
+  let s=`<ellipse cx="-5" cy="-1" rx="1.9" ry="2.3" fill="${INK}"/><ellipse cx="5" cy="-1" rx="1.9" ry="2.3" fill="${INK}"/>
+    <circle cx="-4.3" cy="-1.9" r=".75" fill="#fff"/><circle cx="5.7" cy="-1.9" r=".75" fill="#fff"/>`;
+  if(face==='bad') s+=`<path d="M-8 -5.5 l4 -1.3 M8 -5.5 l-4 -1.3" stroke="${INK}" stroke-width="1.4" stroke-linecap="round"/><ellipse cx="0" cy="4.6" rx="1.7" ry="2" fill="#c8675a"/>`;
+  else s+=`<path d="M-2.6 3.2 q2.6 2.6 5.2 0" fill="none" stroke="${INK}" stroke-width="1.6" stroke-linecap="round"/>`;
+  return s;
+}
+const EYE=(x,y,r)=>`<ellipse cx="${x}" cy="${y}" rx="${r*1.08}" ry="${r*1.25}" fill="${INK}"/><circle cx="${f1(x+r*.38)}" cy="${f1(y-r*.45)}" r="${(r*.42).toFixed(2)}" fill="#fff"/><circle cx="${f1(x-r*.35)}" cy="${f1(y+r*.5)}" r="${(r*.18).toFixed(2)}" fill="#fff"/>`;
+
+/* ================= 小貓 ================= */
+const CC={b:'#f4b26c',d:'#e0924a',l:'#fde7cc',p:'#f7a9b4'};
+/* 原點在頭的中心；face: normal / worry / happy；paw: 伸出來的前腳 */
+function cat(face='normal',paw=false){
+  let s=`<path class="wag" d="M24 44 C52 46 56 18 44 10" fill="none" stroke="${CC.b}" stroke-width="10" stroke-linecap="round"/>
+    <ellipse cx="0" cy="40" rx="27" ry="21" fill="${CC.b}"/>
+    <ellipse cx="0" cy="45" rx="15" ry="13" fill="${CC.l}"/>
+    <path d="M-22 32 q-4 6 -2 12 M22 32 q4 6 2 12" stroke="${CC.d}" stroke-width="3.5" stroke-linecap="round" fill="none"/>`;
+  if(paw) s+=`<ellipse cx="-30" cy="34" rx="11" ry="7" transform="rotate(-30 -30 34)" fill="${CC.b}"/><ellipse cx="-37" cy="29" rx="5" ry="3.6" fill="${CC.l}"/>`;
+  else s+=`<ellipse cx="-10" cy="58" rx="8" ry="5.5" fill="${CC.l}"/>`;
+  s+=`<ellipse cx="10" cy="58" rx="8" ry="5.5" fill="${CC.l}"/>
+    <path d="M-29 -6 L-31 -38 L-6 -24Z" fill="${CC.b}"/><path d="M29 -6 L31 -38 L6 -24Z" fill="${CC.b}"/>
+    <path d="M-25 -12 L-27 -31 L-12 -23Z" fill="${CC.p}"/><path d="M25 -12 L27 -31 L12 -23Z" fill="${CC.p}"/>
+    <ellipse cx="0" cy="0" rx="33" ry="27" fill="${CC.b}"/>
+    <path d="M-7 -26 v8 M0 -27 v10 M7 -26 v8" stroke="${CC.d}" stroke-width="3.4" stroke-linecap="round"/>
+    <path d="M-33 -2 h7 M-33 5 h6 M33 -2 h-7 M33 5 h-6" stroke="${CC.d}" stroke-width="3" stroke-linecap="round"/>
+    <ellipse cx="0" cy="10" rx="13" ry="8.5" fill="${CC.l}"/>
+    <path d="M-2.8 5.5 h5.6 L0 8.6Z" fill="#e8848f"/>
+    <path d="M-24 9 h-13 M-24 13 l-12 4 M24 9 h13 M24 13 l12 4" stroke="#c98a55" stroke-width="1.5" stroke-linecap="round" opacity=".55"/>`;
+  if(face==='happy'){
+    s+=`<path d="M-19 -2 Q-13 -9 -7 -2 M7 -2 Q13 -9 19 -2" fill="none" stroke="${INK}" stroke-width="3" stroke-linecap="round"/>
+      <path d="M-5.5 10.5 Q0 20 5.5 10.5Z" fill="#c8675a"/>
+      <ellipse cx="-21" cy="8" rx="9" ry="5.5" fill="url(#blush)"/><ellipse cx="21" cy="8" rx="9" ry="5.5" fill="url(#blush)"/>`;
+  }else{
+    s+=EYE(-13,-3,3.3)+EYE(13,-3,3.3);
+    if(face==='worry') s+=`<path d="M-19 -12 l9 -3 M19 -12 l-9 -3" stroke="#a8693a" stroke-width="2.2" stroke-linecap="round"/><ellipse cx="0" cy="13.5" rx="2.6" ry="3" fill="#c8675a"/>`;
+    else s+=`<path d="M-5 10.5 q2.5 3 5 0 q2.5 3 5 0" fill="none" stroke="${INK}" stroke-width="2" stroke-linecap="round"/>`;
+    s+=`<ellipse cx="-21" cy="8" rx="7" ry="4.5" fill="url(#blush)"/><ellipse cx="21" cy="8" rx="7" ry="4.5" fill="url(#blush)"/>`;
+  }
+  return s;
+}
+
+/* ================= 背景 ================= */
+function roomBG(floorY){
+  let s=`<rect x="-3000" y="-3000" width="6360" height="${3000+floorY}" fill="#fbe3e0"/>
+    <rect x="-3000" y="-3000" width="6360" height="${3000+floorY}" fill="url(#dots)"/>
+    <rect x="-3000" y="${floorY-10}" width="6360" height="12" fill="#e9b7a8"/>
+    <rect x="-3000" y="${floorY}" width="6360" height="3000" fill="#e9c398"/>`;
+  for(let y=floorY+26;y<floorY+700;y+=26) s+=`<rect x="-3000" y="${y}" width="6360" height="2" fill="#d9ad7c" opacity=".6"/>`;
+  return s;
+}
+
+/* ================= 首頁 ================= */
+function rng(a){ return function(){ a|=0; a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
+function tangle(cx,cy,r,R,ci,n){
+  let d=`M${f1(cx)} ${f1(cy)}`;
+  for(let i=0;i<n;i++){
+    const p=()=>{ const a=R()*Math.PI*2, k=Math.sqrt(R())*r; return `${f1(cx+Math.cos(a)*k)} ${f1(cy+Math.sin(a)*k*.85)}`; };
+    d+=` C${p()} ${p()} ${p()}`;
+  }
+  return `<path d="${d}" fill="none" stroke="${YARN[ci][1]}" stroke-width="5" stroke-linecap="round"/>
+    <path d="${d}" fill="none" stroke="${YARN[ci][0]}" stroke-width="3" stroke-linecap="round"/>`;
+}
+function buildTitle(){
+  let s=roomBG(360);
+  // 窗戶
+  s+=`<rect x="236" y="120" width="96" height="92" rx="12" fill="#e9b7a8"/><rect x="244" y="128" width="80" height="76" rx="7" fill="#cfeaf8"/>
+    <path d="M284 128 V204 M244 166 H324" stroke="#e9b7a8" stroke-width="5"/>
+    <ellipse cx="264" cy="146" rx="12" ry="5" fill="#fff" opacity=".9"/><ellipse cx="306" cy="186" rx="10" ry="4" fill="#fff" opacity=".8"/>`;
+  // 籃子
+  s+=`<g transform="translate(64 356)">${ball(-20,-30,15,4)}${ball(6,-34,16,1)}${ball(22,-26,13,3)}
+    <path d="M-44 -22 H44 L38 14 Q37 20 31 20 H-31 Q-37 20 -38 14Z" fill="#c98f55"/>
+    <path d="M-40 -8 H40 M-38 4 H38" stroke="#dba76e" stroke-width="3" opacity=".8"/>
+    <rect x="-48" y="-26" width="96" height="10" rx="5" fill="#b37a45"/></g>`;
+  // 一大團打結的毛線
+  const R=rng(42);
+  s+=`<ellipse cx="160" cy="400" rx="76" ry="10" fill="#000" opacity=".08"/>`;
+  s+=tangle(160,348,56,R,0,7)+tangle(160,350,52,R,1,6)+tangle(158,346,50,R,2,6)+tangle(162,352,46,R,3,5);
+  s+=`<path d="M200 380 C230 400 250 360 262 372" fill="none" stroke="${YARN[0][1]}" stroke-width="5" stroke-linecap="round"/>
+    <path d="M200 380 C230 400 250 360 262 372" fill="none" stroke="${YARN[0][0]}" stroke-width="3" stroke-linecap="round"/>`;
+  s+=`${ball(108,388,13,0)}${ball(214,394,12,1)}${ball(122,300,11,2)}`;
+  s+=`<g transform="translate(290 330)"><g class="bob">${cat('normal',true)}</g></g>`;
+  $('tSvg').innerHTML=s;
+  $('chipBall').innerHTML=ball(20,20,17,0);
+}
+
+/* ================= 關卡產生：固定種子，每個人拿到的題目都一樣 ================= */
+const AX0=34, AX1=326, AY0=98, AY1=530; // 毛線球可以放的範圍
+function segCross(a,b,c,d){
+  const o=(p,q,r)=>(q.x-p.x)*(r.y-p.y)-(q.y-p.y)*(r.x-p.x);
+  const d1=o(c,d,a), d2=o(c,d,b), d3=o(a,b,c), d4=o(a,b,d);
+  return ((d1>0&&d2<0)||(d1<0&&d2>0))&&((d3>0&&d4<0)||(d3<0&&d4>0));
+}
+function segDist(p,a,b){
+  const dx=b.x-a.x, dy=b.y-a.y, L=dx*dx+dy*dy;
+  let t=L?((p.x-a.x)*dx+(p.y-a.y)*dy)/L:0; t=Math.max(0,Math.min(1,t));
+  return Math.hypot(p.x-a.x-t*dx,p.y-a.y-t*dy);
+}
+function countCross(P,E){
+  let k=0;
+  for(let i=0;i<E.length;i++) for(let j=i+1;j<E.length;j++){
+    const [a,b]=E[i],[c,d]=E[j];
+    if(a===c||a===d||b===c||b===d) continue;
+    if(segCross(P[a],P[b],P[c],P[d])) k++;
+  }
+  return k;
+}
+function shuffle(a,R){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(R()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+const MAXLV=5000;
+const DIFF={easy:'簡單',mid:'中等',hard:'困難',hell:'地獄'};
+/* 前 5 團簡單，第 6 團之後在中等到地獄之間隨機（固定種子） */
+function levelDiff(L){
+  if(L<=5) return 'easy';
+  const v=rng(L*104729+7)();
+  return v<.34?'mid':v<.68?'hard':'hell';
+}
+function genLevel(L){
+  const R=rng(L*7919+13), df=levelDiff(L);
+  const pickN=(a,b)=>a+Math.floor(R()*(b-a+1));
+  let n, ratio;
+  if(df==='easy'){ n=[5,5,6,6,7][L-1]; ratio=1.2+(L-1)*.03; }
+  else if(df==='mid'){ n=pickN(9,11); ratio=1.38+R()*.12; }
+  else if(df==='hard'){ n=pickN(12,15); ratio=1.5+R()*.15; }
+  else { n=pickN(16,20); ratio=1.68+R()*.22; }
+  // 1. 先決定「解開後」的位置
+  let P=[], md=64;
+  while(P.length<n){
+    let ok=false;
+    for(let t=0;t<400&&!ok;t++){
+      const p={x:AX0+10+R()*(AX1-AX0-20), y:AY0+10+R()*(AY1-AY0-20)};
+      if(P.every(q=>Math.hypot(q.x-p.x,q.y-p.y)>=md)){ P.push(p); ok=true; }
+    }
+    if(!ok) md*=.9;
+  }
+  // 2. 由短到長連線，不交叉、不擦過別的球
+  const C=[];
+  for(let i=0;i<n;i++) for(let j=i+1;j<n;j++) C.push([i,j,Math.hypot(P[i].x-P[j].x,P[i].y-P[j].y)]);
+  C.sort((a,b)=>a[2]-b[2]);
+  let E=[];
+  for(const [i,j] of C){
+    if(E.some(([a,b])=>a!==i&&a!==j&&b!==i&&b!==j&&segCross(P[i],P[j],P[a],P[b]))) continue;
+    if(P.some((p,k)=>k!==i&&k!==j&&segDist(p,P[i],P[j])<20)) continue;
+    E.push([i,j]);
+  }
+  // 3. 拿掉一些線，但保持連在一起、每顆球至少兩條線
+  const target=Math.round(n*ratio);
+  const order=shuffle(E.map((e,i)=>i),R);
+  const deg=Array(n).fill(0); E.forEach(([a,b])=>{deg[a]++;deg[b]++;});
+  const dead=new Set();
+  const connected=()=>{
+    const adj=Array.from({length:n},()=>[]);
+    E.forEach(([a,b],i)=>{ if(!dead.has(i)){ adj[a].push(b); adj[b].push(a);} });
+    const seen=new Set([0]), st=[0];
+    while(st.length){ const v=st.pop(); adj[v].forEach(w=>{ if(!seen.has(w)){ seen.add(w); st.push(w);} }); }
+    return seen.size===n;
+  };
+  for(const i of order){
+    if(E.length-dead.size<=target) break;
+    const [a,b]=E[i];
+    if(deg[a]<=2||deg[b]<=2) continue;
+    dead.add(i);
+    if(connected()){ deg[a]--; deg[b]--; } else dead.delete(i);
+  }
+  E=E.filter((e,i)=>!dead.has(i));
+  // 4. 打亂：排成一圈，順序亂掉
+  const cx=(AX0+AX1)/2, cy=(AY0+AY1)/2, rr=Math.min(AX1-AX0,AY1-AY0)/2-8;
+  let best=null, bk=-1;
+  for(let t=0;t<30;t++){
+    const perm=shuffle([...Array(n).keys()],R);
+    const S=[]; perm.forEach((v,k)=>{ const a=-Math.PI/2+k*2*Math.PI/n; S[v]={x:cx+Math.cos(a)*rr, y:cy+Math.sin(a)*rr}; });
+    const k=countCross(S,E);
+    if(k>bk){ bk=k; best=S; }
+    if(df==='easy'&&k>=Math.min(n,2+L)) break;
+    if(df==='mid'&&k>=n) break;
+  }
+  const ci=[...Array(n).keys()].map(()=>Math.floor(R()*YARN.length));
+  return {n,E,start:best,ci,sol:P,df};
+}
+
+/* ================= 遊戲狀態 ================= */
+let mode='title', LV=1, G=null, pos=[], moves=0, drag=-1, dragId=null, dragOff={x:0,y:0}, moved=false, knots=0;
+
+function stageXY(e){
+  const s=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--s'))||1;
+  const ox=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ox'))||0;
+  const oy=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--oy'))||0;
+  return {x:(e.clientX-ox)/s, y:(e.clientY-oy)/s};
+}
+
+function buildGameBG(){
+  let s=roomBG(56);
+  s+=`<rect x="12" y="70" width="336" height="490" rx="26" fill="#d9a66f" opacity=".45" transform="translate(0 5)"/>
+    <rect x="12" y="70" width="336" height="490" rx="26" fill="#fff6ea"/>
+    <rect x="20" y="78" width="320" height="474" rx="20" fill="none" stroke="#ecc9b8" stroke-width="2.5" stroke-dasharray="7 6"/>`;
+  $('gBg').innerHTML=s;
+}
+
+function render(){
+  const E=G.E, n=G.n, win=mode==='win';
+  const bad=new Array(E.length).fill(false), nb=new Array(n).fill(false), pts=[];
+  for(let i=0;i<E.length;i++) for(let j=i+1;j<E.length;j++){
+    const [a,b]=E[i],[c,d]=E[j];
+    if(a===c||a===d||b===c||b===d) continue;
+    const A=pos[a],B=pos[b],Cc=pos[c],D=pos[d];
+    if(segCross(A,B,Cc,D)){
+      bad[i]=bad[j]=true; nb[a]=nb[b]=nb[c]=nb[d]=true;
+      const o=(p,q,r)=>(q.x-p.x)*(r.y-p.y)-(q.y-p.y)*(r.x-p.x);
+      const d1=o(Cc,D,A), d2=o(Cc,D,B), t=d1/(d1-d2);
+      pts.push({x:A.x+(B.x-A.x)*t, y:A.y+(B.y-A.y)*t});
+    }
+  }
+  knots=pts.length;
+  // 毛線
+  let s='';
+  E.forEach(([a,b],i)=>{
+    const A=pos[a],B=pos[b], col=win?STR_WIN:bad[i]?STR_BAD:STR_OK;
+    const dk=win?'#d77d8d':bad[i]?'#c9564a':'#a9845f';
+    s+=`<path d="M${f1(A.x)} ${f1(A.y)} L${f1(B.x)} ${f1(B.y)}" stroke="${dk}" stroke-width="6.5" stroke-linecap="round"/>
+      <path d="M${f1(A.x)} ${f1(A.y)} L${f1(B.x)} ${f1(B.y)}" stroke="${col}" stroke-width="4.2" stroke-linecap="round"/>
+      <path d="M${f1(A.x)} ${f1(A.y)} L${f1(B.x)} ${f1(B.y)}" stroke="#fff" stroke-width="1.4" stroke-dasharray="3 5" stroke-linecap="round" opacity=".45"/>`;
+  });
+  $('gEdges').innerHTML=s;
+  // 打結的地方
+  $('gKnots').innerHTML=win?'':pts.map(p=>`<g transform="translate(${f1(p.x)} ${f1(p.y)})"><g class="knot">
+      <circle r="7" fill="#fff" opacity=".9"/><circle r="5.2" fill="${STR_BAD}"/>
+      <path d="M-3.2 -1 q1.6 -3.2 3.2 0 t3.2 0 M-3 1.8 q3 2 6 0" fill="none" stroke="#fff" stroke-width="1.3" stroke-linecap="round"/></g></g>`).join('');
+  // 毛線球
+  let ns='';
+  const draw=i=>{
+    const p=pos[i], big=i===drag, r=big?18:15;
+    const face=win?'win':nb[i]?'bad':'ok';
+    ns+=`<g transform="translate(${f1(p.x)} ${f1(p.y)})"><g class="${win?'hop':''}" style="animation-delay:${(-i*.07).toFixed(2)}s">
+      <ellipse cx="0" cy="${big?r+6:r-1}" rx="${r*.8}" ry="3.6" fill="#000" opacity="${big?.14:.1}"/>
+      <g transform="translate(0 ${big?-4:0})">${ball(0,0,r,G.ci[i])}<g transform="scale(${(r/15).toFixed(2)})">${ballFace(face)}</g></g></g></g>`;
+  };
+  for(let i=0;i<n;i++) if(i!==drag) draw(i);
+  if(drag>=0) draw(drag);
+  $('gNodes').innerHTML=ns;
+  $('knotNum').textContent=knots;
+  $('knotPill').classList.toggle('ok',knots===0);
+  renderCat();
+}
+
+let catKey='';
+function renderCat(){
+  const win=mode==='win';
+  const face=win?'happy':knots===0?'happy':knots>6?'worry':'normal';
+  const msg=win?'謝謝你！':knots===0?'放手就解開囉':`還有 ${knots} 個結`;
+  const key=face+msg+mode;
+  if(key===catKey) return; catKey=key;
+  let s=`<g transform="translate(52 586) scale(.72)">${cat(face)}</g>`;
+  if(!win){
+    s+=`<path d="M96 572 H232 Q244 572 244 584 V600 Q244 612 232 612 H104 Q92 612 92 600 V594 L82 592 L92 584 Q92 572 104 572Z" fill="#fff"/>
+      <text x="168" y="598" text-anchor="middle" font-size="15" font-weight="bold" fill="${knots===0?'#5d9c4a':'#8a5a3c'}" letter-spacing="1" font-family="PingFang TC,Microsoft JhengHei,Noto Sans TC,sans-serif">${msg}</text>`;
+  }
+  $('gCat').innerHTML=s;
+}
+
+/* ================= 拖動 ================= */
+function pick(p){
+  let best=-1, bd=30;
+  for(let i=0;i<G.n;i++){ const d=Math.hypot(pos[i].x-p.x,pos[i].y-p.y); if(d<bd){ bd=d; best=i; } }
+  return best;
+}
+$('gSvg').addEventListener('pointerdown',e=>{
+  if(mode!=='play'||drag>=0) return;
+  const p=stageXY(e), i=pick(p);
+  if(i<0) return;
+  e.preventDefault();
+  drag=i; dragId=e.pointerId; moved=false;
+  dragOff={x:pos[i].x-p.x, y:pos[i].y-p.y};
+  try{ $('gSvg').setPointerCapture(e.pointerId); }catch(_){}
+  render();
+},{passive:false});
+$('gSvg').addEventListener('pointermove',e=>{
+  if(drag<0||e.pointerId!==dragId) return;
+  e.preventDefault();
+  const p=stageXY(e);
+  const nx=Math.max(AX0,Math.min(AX1,p.x+dragOff.x)), ny=Math.max(AY0,Math.min(AY1,p.y+dragOff.y));
+  if(Math.hypot(nx-pos[drag].x,ny-pos[drag].y)>.5){ moved=true; pos[drag]={x:nx,y:ny}; render(); }
+},{passive:false});
+function endDrag(e){
+  if(drag<0||e.pointerId!==dragId) return;
+  drag=-1; dragId=null;
+  if(moved){ moves++; saveProgress(); }
+  render();
+  if(knots===0) win();
+}
+$('gSvg').addEventListener('pointerup',endDrag);
+$('gSvg').addEventListener('pointercancel',endDrag);
+
+/* ================= 流程 ================= */
+function startLevel(L,fresh){
+  closeModals();
+  LV=L; G=genLevel(L); mode='play'; drag=-1; catKey='';
+  const sp=load('pos',null);
+  if(!fresh && sp && sp.L===L && sp.p && sp.p.length===G.n){ pos=sp.p.map(([x,y])=>({x,y})); moves=sp.m||0; }
+  else { pos=G.start.map(p=>({x:p.x,y:p.y})); moves=0; save('pos',null); }
+  $('lvNum').textContent=L;
+  $('lvTag').textContent=G.df==='easy'?'毛線團':DIFF[G.df];
+  $('lvPill').className='pill '+G.df;
+  $('endCard').classList.remove('on');
+  $('retryBtn').style.display='';
+  $('gFx').innerHTML='';
+  buildGameBG(); render(); show('sGame');
+  if(L===1&&moves===0) toast('拖動毛線球，讓毛線都不要交叉');
+  else if(L===2&&moves===0) toast('紅色的結都消失就解開了');
+}
+function saveProgress(){ save('pos',{L:LV,p:pos.map(p=>[Math.round(p.x),Math.round(p.y)]),m:moves}); }
+function win(){
+  mode='win'; catKey='';
+  save('pos',null);
+  const rec=load('rec',{}), old=rec[LV], isNew=old==null||moves<old;
+  if(isNew) rec[LV]=moves;
+  save('rec',rec);
+  if(LV>load('clear',0)) save('clear',LV);
+  const allDone=load('clear',0)>=MAXLV, firstCert=allDone&&!load('cert',null);
+  if(firstCert) save('cert',shortDate());
+  render();
+  const heart=(x,y,k,d)=>`<g transform="translate(${x} ${y}) scale(${k})"><path class="heart" style="animation-delay:${d}s" d="M0 6 C-12 -4 -6 -14 0 -7 C6 -14 12 -4 0 6Z" fill="#f47c8c"/></g>`;
+  $('gFx').innerHTML=heart(90,400,1,0)+heart(270,300,.8,-.6)+heart(180,200,1.1,-1.2)+heart(110,180,.7,-.3)+heart(250,440,.9,-.9);
+  $('retryBtn').style.display='none';
+  setTimeout(()=>{
+    if(mode!=='win') return;
+    $('endCard').innerHTML=`<div class="eh">解開了！</div>
+      <div class="len">第 ${LV} 團　移動了<b>${moves}</b>次${isNew&&old!=null?'<span class="newrec">新紀錄</span>':''}</div>
+      <div class="row"><button class="btn ghost small" id="endHome">回首頁</button>${LV>=MAXLV?'<button class="btn small" id="endNext">看證書</button>':'<button class="btn small" id="endNext">下一團</button>'}</div>`;
+    $('endHome').onclick=goTitle;
+    $('endNext').onclick=LV>=MAXLV?()=>showCert():()=>startLevel(LV+1,true);
+    if(firstCert) setTimeout(showCert,500);
+    $('endCard').classList.add('on');
+  },700);
+}
+function goTitle(){
+  closeModals(); mode='title'; drag=-1;
+  updateTitle(); show('sTitle');
+}
+function nextLevel(){ return Math.min(MAXLV,load('clear',0)+1); }
+function shortDate(){ const t=new Date(); return `${t.getFullYear()}/${t.getMonth()+1}/${t.getDate()}`; }
+function updateTitle(){
+  const c=load('clear',0), sp=load('pos',null), done=c>=MAXLV;
+  $('bestRow').innerHTML=done?'所有的毛線都解開了！':c?`已經解開<b>${c}</b>團毛線`:'第一次來？從第 1 團開始吧！';
+  const goL=sp&&sp.L?sp.L:nextLevel();
+  $('startBtn').textContent=done&&!sp?'看證書':c||sp?`繼續解第 ${goL} 團`:'開始解毛線';
+  $('certBtn').style.display=done?'':'none';
+}
+function showList(){
+  const rec=load('rec',{}), nx=nextLevel();
+  let h='';
+  for(let L=1;L<=nx;L++){
+    const done=rec[L]!=null, df=levelDiff(L);
+    h+=`<button class="lv${!done&&L===nx?' next':''}" data-l="${L}"><svg viewBox="0 0 34 34"><circle cx="17" cy="17" r="13" fill="${YARN[(L*3)%YARN.length][0]}"/></svg><b>${L}</b><span class="d-${df}">${done?rec[L]+' 次':'新的'}</span></button>`;
+  }
+  $('lvGrid').innerHTML=h;
+  $('lvGrid').querySelectorAll('.lv').forEach(b=>b.onclick=()=>{ const L=+b.dataset.l; const sp=load('pos',null); startLevel(L,!(sp&&sp.L===L)); });
+  $('listModal').classList.add('on');
+  const p=$('listModal').querySelector('.panel'); setTimeout(()=>{ p.scrollTop=p.scrollHeight; },0);
+}
+
+/* ================= 證書 ================= */
+function showCert(){
+  const d=load('cert',null)||shortDate();
+  const FF='font-family="PingFang TC,Microsoft JhengHei,Noto Sans TC,sans-serif"';
+  const rb=(x,y,r,ci,f)=>`<g transform="translate(${x} ${y})">${ball(0,0,r,ci)}<g transform="scale(${(r/15).toFixed(2)})">${ballFace(f||'win')}</g></g>`;
+  let s=`<svg viewBox="0 0 320 440">
+    <rect x="4" y="4" width="312" height="432" rx="22" fill="#fff8ee"/>
+    <rect x="4" y="4" width="312" height="432" rx="22" fill="none" stroke="#f2b6bd" stroke-width="6"/>
+    <rect x="16" y="16" width="288" height="408" rx="14" fill="none" stroke="#f2b6bd" stroke-width="2" stroke-dasharray="6 5"/>
+    <path d="M40 66 C90 40 230 40 280 66" fill="none" stroke="#e9c39b" stroke-width="3" stroke-linecap="round"/>
+    <text x="160" y="58" text-anchor="middle" font-size="13" fill="#b58d6b" letter-spacing="6" ${FF}>CERTIFICATE</text>
+    <text x="160" y="100" text-anchor="middle" font-size="30" font-weight="bold" fill="#d9606a" letter-spacing="4" ${FF}>解結大師證書</text>
+    <text x="160" y="134" text-anchor="middle" font-size="14" fill="#8a5a3c" letter-spacing="1" ${FF}>恭喜你耐心解開了</text>
+    <text x="160" y="162" text-anchor="middle" font-size="22" font-weight="bold" fill="#d9606a" letter-spacing="2" ${FF}>全部 5000 團毛線</text>
+    <text x="160" y="188" text-anchor="middle" font-size="13.5" fill="#8a5a3c" letter-spacing="1" ${FF}>小貓和奶奶都非常感謝你！</text>
+    <path d="M74 300 L246 300" stroke="#e8c9a8" stroke-width="3" stroke-linecap="round"/>
+    <path d="M104 268 Q160 236 216 268" fill="none" stroke="#e99aa8" stroke-width="3.5" stroke-linecap="round"/>
+    ${rb(84,272,16,0)}${rb(236,272,16,1)}${rb(118,292,12,2)}${rb(202,292,12,3)}
+    <g transform="translate(160 256) scale(.78)">${cat('happy')}</g>
+    <text x="40" y="350" font-size="12.5" fill="#9a8a80" ${FF}>完成日期</text>
+    <text x="40" y="372" font-size="16" font-weight="bold" fill="#5f4b45" ${FF}>${d}</text>
+    <g transform="translate(250 362) rotate(-12)">
+      <circle r="34" fill="none" stroke="#e8705e" stroke-width="3"/><circle r="28" fill="none" stroke="#e8705e" stroke-width="1.4"/>
+      <text y="-4" text-anchor="middle" font-size="12" font-weight="bold" fill="#e8705e" letter-spacing="1" ${FF}>毛線</text>
+      <text y="13" text-anchor="middle" font-size="12" font-weight="bold" fill="#e8705e" letter-spacing="1" ${FF}>解結認證</text>
+    </g>
+    ${rb(40,408,9,4)}${rb(64,412,7,5)}${rb(280,408,9,6)}${rb(256,412,7,7)}
+  </svg>`;
+  $('certBox').innerHTML=s;
+  $('certModal').classList.add('on');
+}
+
+/* ================= 存檔 ================= */
+function load(k,def){ try{ const v=localStorage.getItem(KEY+k); return v==null?def:JSON.parse(v); }catch(e){ return def; } }
+function save(k,v){ try{ localStorage.setItem(KEY+k,JSON.stringify(v)); }catch(e){} }
+
+/* ================= 畫面切換 ================= */
+const BG={sTitle:'#e9c398',sGame:'#e9c398'};
+function show(id){ document.querySelectorAll('#main .screen').forEach(s=>s.classList.toggle('on',s.id===id)); document.body.style.background=BG[id]; }
+function closeModals(){ document.querySelectorAll('.modal').forEach(m=>m.classList.remove('on')); }
+function toast(t){ const el=$('toast'); el.textContent=t; el.classList.remove('on'); void el.offsetWidth; el.classList.add('on'); }
+
+/* ================= 畫面大小：場景不變形，多的地方給背景 ================= */
+function layout(){
+  const W=window.innerWidth, H=window.visualViewport?window.visualViewport.height:window.innerHeight;
+  const cs=getComputedStyle($('probe'));
+  const st0=parseFloat(cs.paddingTop)||0, sb=parseFloat(cs.paddingBottom)||0;
+  const s=Math.min(W/360,(H-st0-sb)/640);
+  const ox=(W-360*s)/2, oy=st0+((H-st0-sb)-640*s)/2;
+  const r=document.documentElement.style;
+  r.setProperty('--s',s); r.setProperty('--ox',ox+'px'); r.setProperty('--oy',oy+'px');
+  window.scrollTo(0,0);
+}
+
+/* ================= 事件 ================= */
+$('startBtn').onclick=()=>{ const sp=load('pos',null); if(sp&&sp.L) startLevel(sp.L,false); else if(load('clear',0)>=MAXLV) showCert(); else startLevel(nextLevel(),true); };
+$('certBtn').onclick=showCert;
+$('certClose').onclick=()=>$('certModal').classList.remove('on');
+$('listBtn').onclick=showList;
+$('listClose').onclick=()=>$('listModal').classList.remove('on');
+/* 點彈窗外面的空白處收起來 */
+['listModal','certModal'].forEach(id=>$(id).addEventListener('click',e=>{ if(!(e.target.closest&&e.target.closest('.panel'))) $(id).classList.remove('on'); }));
+$('homeBtn').onclick=goTitle;
+$('retryBtn').onclick=()=>{ if(mode==='play') startLevel(LV,true); };
+
+/* ================= 禁止縮放、下拉重整 ================= */
+['gesturestart','gesturechange','gestureend'].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
+document.addEventListener('touchstart',e=>{ if(e.touches.length>1) e.preventDefault(); },{passive:false});
+document.addEventListener('touchmove',e=>{ if(e.touches.length>1||!(e.target.closest&&e.target.closest('.panel'))) e.preventDefault(); },{passive:false});
+let lastTouchEnd=0;
+document.addEventListener('touchend',e=>{
+  const now=Date.now();
+  if(now-lastTouchEnd<350) e.preventDefault();
+  lastTouchEnd=now;
+},{passive:false});
+document.addEventListener('dblclick',e=>e.preventDefault(),{passive:false});
+document.addEventListener('wheel',e=>{ if(e.ctrlKey) e.preventDefault(); },{passive:false});
+document.addEventListener('keydown',e=>{ if((e.ctrlKey||e.metaKey)&&['+','-','=','_','0'].includes(e.key)) e.preventDefault(); });
+document.addEventListener('contextmenu',e=>e.preventDefault());
+
+/* ================= 開始 ================= */
+buildTitle();
+layout();
+window.addEventListener('resize',layout);
+window.addEventListener('orientationchange',()=>setTimeout(layout,200));
+if(window.visualViewport) window.visualViewport.addEventListener('resize',layout);
+updateTitle();
+}
+</script>
+<script data-goatcounter="https://onepoint.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>
