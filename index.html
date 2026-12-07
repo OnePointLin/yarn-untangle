@@ -305,7 +305,7 @@ const DIFF={easy:'簡單',mid:'中等',hard:'困難',hell:'地獄'};
 function levelDiff(L){
   if(L<=5) return 'easy';
   const v=rng(L*104729+7)();
-  return v<.34?'mid':v<.68?'hard':'hell';
+  return v<.50?'mid':v<.88?'hard':'hell';
 }
 function genLevel(L){
   const R=rng(L*7919+13), df=levelDiff(L);
