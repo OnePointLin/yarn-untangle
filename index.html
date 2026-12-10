@@ -142,7 +142,7 @@
       <button class="btn" id="startBtn">開始解毛線</button>
       <div class="minirow"><button class="chipbtn" id="listBtn"><svg viewBox="0 0 40 40" id="chipBall"></svg>毛線籃</button><button class="chipbtn" id="certBtn" style="display:none"><svg viewBox="0 0 40 40"><rect x="7" y="6" width="26" height="30" rx="3" fill="#fff6e4" stroke="#e7b75a" stroke-width="2.5"/><circle cx="20" cy="18" r="6" fill="#f6b2a6"/><path d="M12 28 H28" stroke="#e7b75a" stroke-width="2.5" stroke-linecap="round"/></svg>證書</button></div>
     </div>
-    <div class="ver">版本 2026/12/08 18:24</div>
+    <div class="ver">版本 2026/12/10 08:50</div>
   </section>
 
   <!-- 解毛線 -->
@@ -640,6 +640,7 @@ const SND=(()=>{
   function startMusic(){ if(!ctx||!on||timer) return; nextT=ctx.currentTime+.08; step=0; timer=setInterval(tick,25); }
   function stopMusic(){ if(timer){ clearInterval(timer); timer=null; } }
   function unlock(){
+    try{ if(navigator.audioSession) navigator.audioSession.type='playback'; }catch(e){}
     if(ctx){ if(ctx.state==='suspended'&&!document.hidden) ctx.resume(); return; }
     const AC=window.AudioContext||window.webkitAudioContext; if(!AC) return;
     try{ ctx=new AC(); }catch(e){ return; }
